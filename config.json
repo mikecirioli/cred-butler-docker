@@ -1,0 +1,52 @@
+{
+  "listen": "0.0.0.0:8847",
+  "listen_unix": "/run/cred-butler/cred-butler.sock",
+  "timeout": 30,
+  "rules": [
+    {
+      "name": "GitHub API",
+      "pattern": "api.github.com",
+      "inject": {
+        "header": "Authorization",
+        "value_command": ". /opt/cred-butler/load-secrets.sh && echo -n \"Bearer $GITHUB_TOKEN\"",
+        "cache_ttl": 0
+      }
+    },
+    {
+      "name": "Jira API",
+      "pattern": "cloudbees.atlassian.net",
+      "inject": {
+        "header": "Authorization",
+        "value_command": ". /opt/cred-butler/load-secrets.sh && echo -n 'Basic '; echo -n \"$JIRA_USERNAME:$JIRA_API_TOKEN\" | base64 | tr -d '\\n'",
+        "cache_ttl": 0
+      }
+    },
+    {
+      "name": "CloudBees Dogfood",
+      "pattern": "beescloud.com",
+      "inject": {
+        "header": "Authorization",
+        "value_command": ". /opt/cred-butler/load-secrets.sh && echo -n 'Basic '; echo -n \"$DOGFOOD_USERNAME:$DOGFOOD_TOKEN\" | base64 | tr -d '\\n'",
+        "cache_ttl": 0
+      }
+    },
+    {
+      "name": "Gauntlet-3 Jenkins",
+      "pattern": "gauntlet-3.cloudbees.com",
+      "inject": {
+        "header": "Authorization",
+        "value_command": ". /opt/cred-butler/load-secrets.sh && echo -n 'Basic '; echo -n \"$GAUNTLET3_USERNAME:$GAUNTLET3_TOKEN\" | base64 | tr -d '\\n'",
+        "cache_ttl": 0
+      }
+    },
+    {
+      "name": "Jenkins CI Staging Repo",
+      "pattern": "repo.jenkins-ci.org",
+      "inject": {
+        "header": "Authorization",
+        "value_command": ". /opt/cred-butler/load-secrets.sh && echo -n 'Basic '; echo -n \"$JENKINS_JIRA_USERNAME:$JENKINS_JIRA_PASSWORD\" | base64 | tr -d '\\n'",
+        "cache_ttl": 0
+      }
+    }
+  ]
+}

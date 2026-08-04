@@ -1,0 +1,48 @@
+# cred-butler - standalone credential-injection proxy.
+#
+# This is a GLOBAL service, independent of any one stack. Many consumers use it:
+#   - host processes / CLIs      -> unix socket at ~/.cred-butler/sock/cred-butler.sock
+#                                   (systemd relay also symlinks /tmp/cred-butler.sock -> here)
+#   - other docker stacks        -> join the shared `cred-butler-net` network and
+#                                   reach it by DNS as http://cred-butler:8847
+#
+# It holds the only copy of the secrets: reads chmod-600 files from ~/.secrets
+# (one file per key) and injects auth by host pattern, so no consumer needs a
+# token of its own.
+#
+# Usage:
+#   docker compose up -d --build
+# Other stacks reference the network as external:
+#   networks: { cbnet: { name: cred-butler-net, external: true } }
+name: cred-butler
+
+services:
+  cred-butler:
+    build: .
+    container_name: cred-butler
+    # Runs as Mike (uid 1000) so it can read the chmod-600 /secrets files and so
+    # the unix socket it creates is owned by the host user - host consumers
+    # (/tmp/cred-butler.sock) connect unchanged.
+    user: "1000:1000"
+    # Internal-only: no host TCP port. Container consumers reach it over
+    # cred-butler-net; host consumers use the bind-mounted unix socket.
+    expose:
+      - "8847"
+    volumes:
+      - ${HOME}/.secrets:/secrets:ro
+      - ${HOME}/.cred-butler/sock:/run/cred-butler
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8847/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+    networks: [cbnet]
+    restart: unless-stopped
+
+networks:
+  # Owned by this project; consumers reference it as external.
+  cbnet:
+    name: cred-butler-net

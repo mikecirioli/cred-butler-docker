@@ -1,0 +1,7 @@
+# Never commit real secrets or the built binary.
+/secrets/
+*.env
+.env
+cred-butler
+!src/
+out/
