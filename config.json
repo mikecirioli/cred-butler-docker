@@ -22,8 +22,17 @@
       }
     },
     {
-      "name": "CloudBees Dogfood",
+      "name": "CloudBees Dogfood (beescloud)",
       "pattern": "beescloud.com",
+      "inject": {
+        "header": "Authorization",
+        "value_command": ". /opt/cred-butler/load-secrets.sh && echo -n 'Basic '; echo -n \"$DOGFOOD_USERNAME:$DOGFOOD_TOKEN\" | base64 | tr -d '\\n'",
+        "cache_ttl": 0
+      }
+    },
+    {
+      "name": "Dogfooding Jenkins",
+      "pattern": "dogfooding.cloudbees.com",
       "inject": {
         "header": "Authorization",
         "value_command": ". /opt/cred-butler/load-secrets.sh && echo -n 'Basic '; echo -n \"$DOGFOOD_USERNAME:$DOGFOOD_TOKEN\" | base64 | tr -d '\\n'",
