@@ -7,6 +7,7 @@ import (
 	"log"
 	"net"
 	"net/http"
+	"net/url"
 	"os"
 	"os/exec"
 	"strings"
@@ -14,9 +15,10 @@ import (
 )
 
 type InjectionRule struct {
-	Name    string `json:"name"`
-	Pattern string `json:"pattern"`
-	Inject  struct {
+	Name      string `json:"name"`
+	Pattern   string `json:"pattern"`
+	ConnectVia string `json:"connect_via,omitempty"` // Optional HTTP proxy URL for this rule (e.g. "http://host.docker.internal:19001")
+	Inject    struct {
 		Header string `json:"header"`
 
 		// NEW: Pluggable store-based credentials
@@ -394,7 +396,18 @@ func main() {
 		cleanValue = strings.ReplaceAll(cleanValue, "\r", "")
 		req.Header.Set(matchedRule.Inject.Header, cleanValue)
 
-		client := &http.Client{Timeout: timeout}
+		var transport *http.Transport
+		if matchedRule.ConnectVia != "" {
+			proxyURL, parseErr := url.Parse(matchedRule.ConnectVia)
+			if parseErr != nil {
+				log.Printf("[%s] Invalid connect_via URL %q: %v", matchedRule.Name, matchedRule.ConnectVia, parseErr)
+				http.Error(w, "Invalid connect_via configuration", http.StatusInternalServerError)
+				return
+			}
+			transport = &http.Transport{Proxy: http.ProxyURL(proxyURL)}
+			log.Printf("[%s] Routing via %s", matchedRule.Name, matchedRule.ConnectVia)
+		}
+		client := &http.Client{Timeout: timeout, Transport: transport}
 		resp, err := client.Do(req)
 		if err != nil {
 			log.Printf("[%s] Request failed: %v", matchedRule.Name, err)
