@@ -235,6 +235,59 @@ tell "no rule matched" apart from "rule matched, credential is wrong."
 | `load-secrets.sh`    | exports `/secrets/*` files as env vars                 |
 | `src/`               | vendored proxy source (from engineering-efficiency)    |
 
+## Credential Vault, Multi-Account Pools & Admin GUI
+
+Cred-Butler now includes an **in-memory Credential Vault**, **Multi-Account LLM Pooling Engine**, and an embedded **Admin GUI**.
+
+### 1. In-Memory Vault & Auto-Discovery
+- Discovers all plain secret files mounted in `/secrets` (`~/.secrets`).
+- Automatically extracts provider/account metadata from filenames (e.g. `GROQ_API_KEY`, `GROQ_API_KEY_2`, `DEEPSEEK_API_KEY`).
+- Periodically scans for new or updated files on disk without container restarts.
+- Exposes masked secrets over REST (`/api/vault/secrets`), with selective unmasking (`/api/vault/secrets/reveal`).
+
+### 2. Multi-Account LLM Pooling
+Distribute load and survive rate limits across free/cheap tiers:
+- **Supported Providers**: `groq`, `deepseek`, `gemini`, `cerebras`, `mistral`, `openrouter`, `github_models`.
+- **Load Balancing Strategies**:
+  - `round_robin`: Cycles through available accounts to spread request/token quotas.
+  - `priority`: Prefers primary account, falling back to secondary accounts on rate limits.
+
+### 3. Transparent HTTP 429 Rate-Limit Failover
+When an upstream provider returns `HTTP 429 (Too Many Requests)`:
+- Cred-Butler traps the 429 and marks the key **Cooling Down** for 30–60s.
+- Automatically retries the request using the next available key in the provider pool.
+- Increments `rate_limit_429_count` and logs upstream latency and status in a 100-request ring buffer.
+
+### 4. Zero-Dependency Admin GUI
+Browse to:
+```
+http://localhost:8847/admin
+```
+Features:
+- Live Vault Status (total secrets, configured pools, cooling accounts, 429 hits, success count).
+- Provider Pools Matrix: Inspect account cooldown remaining, reset cooldowns, adjust pool strategy.
+- Discovered Secrets: Masked view of all discovered files in `~/.secrets`.
+- Live Request Activity Stream: Real-time latency, provider, upstream URL, and key resolution log.
+- API Key Connectivity Test: In-browser test runner to validate key health against upstream endpoints.
+
+### 5. Bosco v2 CLI & Orchestration
+Bosco v2 natively queries Cred-Butler over REST:
+```bash
+# Check vault health & metrics
+b2 vault status
+
+# List provider pools, active/cooling accounts, and 429 counts
+b2 vault pools
+
+# High-level provider account summaries
+b2 vault providers
+
+# Open Cred-Butler Admin GUI in default browser
+b2 vault open
+```
+
+---
+
 ## Security notes
 
 - Secrets live only on the host (`~/.secrets/`, `chmod 600` per file) and are
