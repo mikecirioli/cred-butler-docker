@@ -1,0 +1,978 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cred-Butler Vault & Account Manager</title>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --card-bg: #161b22;
+      --panel-bg: #1f242c;
+      --border: #30363d;
+      --border-focus: #58a6ff;
+      --text: #c9d1d9;
+      --text-muted: #8b949e;
+      --heading: #f0f6fc;
+      --primary: #38bdf8;
+      --primary-hover: #0284c7;
+      --success: #238636;
+      --success-text: #3fb950;
+      --warning: #d29922;
+      --danger: #da3633;
+      --danger-text: #f85149;
+      --badge-cooling: #d29922;
+      --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+      padding: 0;
+      margin: 0;
+    }
+
+    /* Header */
+    header {
+      background: var(--card-bg);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand h1 {
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--heading);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .brand .tagline {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .top-stats {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+    }
+    .stat-pill {
+      background: var(--panel-bg);
+      border: 1px solid var(--border);
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .stat-pill .num {
+      font-weight: 700;
+      color: var(--heading);
+      font-family: var(--font-mono);
+    }
+    .stat-pill.warn .num { color: var(--warning); }
+    .stat-pill.success .num { color: var(--success-text); }
+
+    /* Navigation Tabs */
+    .tabs-bar {
+      background: var(--card-bg);
+      border-bottom: 1px solid var(--border);
+      padding: 0 24px;
+      display: flex;
+      gap: 8px;
+    }
+    .tab-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 13px;
+      font-weight: 500;
+      padding: 12px 16px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      border-bottom: 2px solid transparent;
+      transition: all 0.15s ease;
+    }
+    .tab-btn:hover {
+      color: var(--heading);
+    }
+    .tab-btn.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+      font-weight: 600;
+    }
+
+    /* Container */
+    .container {
+      max-width: 1380px;
+      margin: 24px auto;
+      padding: 0 24px;
+    }
+
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+
+    /* Buttons */
+    .btn {
+      background: var(--panel-bg);
+      color: var(--heading);
+      border: 1px solid var(--border);
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s;
+    }
+    .btn:hover {
+      background: #2b313c;
+      border-color: #484f58;
+    }
+    .btn-primary {
+      background: #0284c7;
+      color: #fff;
+      border-color: #0369a1;
+    }
+    .btn-primary:hover {
+      background: #0369a1;
+    }
+    .btn-sm {
+      padding: 3px 8px;
+      font-size: 11px;
+    }
+    .btn-danger {
+      background: rgba(218, 54, 51, 0.15);
+      color: var(--danger-text);
+      border-color: rgba(218, 54, 51, 0.4);
+    }
+    .btn-danger:hover {
+      background: var(--danger);
+      color: #fff;
+    }
+
+    /* Provider Pools Grid */
+    .pools-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(420px, 1fr));
+      gap: 20px;
+      margin-top: 16px;
+    }
+    .pool-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .pool-header {
+      background: var(--panel-bg);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .pool-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--heading);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .pool-pattern {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+    }
+    .pool-meta-bar {
+      padding: 8px 16px;
+      background: rgba(0,0,0,0.2);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+    }
+    .pool-body {
+      padding: 12px 16px;
+      flex: 1;
+    }
+    .key-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .key-row {
+      background: var(--panel-bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: relative;
+    }
+    .key-row.cooling {
+      border-color: var(--warning);
+      background: rgba(210, 153, 34, 0.08);
+    }
+    .key-info {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .key-name {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--heading);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .key-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      display: flex;
+      gap: 8px;
+    }
+    .badge {
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      padding: 2px 6px;
+      border-radius: 4px;
+      display: inline-block;
+    }
+    .badge-active {
+      background: rgba(35, 134, 54, 0.2);
+      color: var(--success-text);
+      border: 1px solid rgba(35, 134, 54, 0.4);
+    }
+    .badge-cooling {
+      background: rgba(210, 153, 34, 0.2);
+      color: var(--warning);
+      border: 1px solid rgba(210, 153, 34, 0.5);
+      animation: pulse 1.5s infinite;
+    }
+
+    @keyframes pulse {
+      0% { opacity: 1; }
+      50% { opacity: 0.6; }
+      100% { opacity: 1; }
+    }
+
+    /* Table */
+    .table-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      margin-top: 16px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+    th {
+      background: var(--panel-bg);
+      padding: 10px 14px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      border-bottom: 1px solid var(--border);
+    }
+    td {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+    }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: rgba(255,255,255,0.02); }
+
+    .secret-token {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      background: rgba(0,0,0,0.3);
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid rgba(255,255,255,0.05);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Modal */
+    .modal-overlay {
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0,0,0,0.7);
+      backdrop-filter: blur(2px);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 200;
+    }
+    .modal-overlay.active { display: flex; }
+    .modal {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      width: 520px;
+      max-width: 90vw;
+      overflow: hidden;
+    }
+    .modal-header {
+      background: var(--panel-bg);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 600;
+      color: var(--heading);
+    }
+    .modal-body {
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .modal-footer {
+      background: var(--panel-bg);
+      border-top: 1px solid var(--border);
+      padding: 12px 18px;
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .form-group label {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+    .form-control {
+      background: var(--panel-bg);
+      border: 1px solid var(--border);
+      color: var(--heading);
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-size: 13px;
+      outline: none;
+    }
+    .form-control:focus {
+      border-color: var(--border-focus);
+    }
+
+    /* Live activity log styling */
+    .status-badge-http {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+    .status-2xx { background: rgba(35, 134, 54, 0.2); color: var(--success-text); }
+    .status-429 { background: rgba(210, 153, 34, 0.25); color: var(--warning); border: 1px solid var(--warning); }
+    .status-5xx { background: rgba(218, 54, 51, 0.2); color: var(--danger-text); }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header>
+    <div class="brand">
+      <span style="font-size: 24px;">🎩</span>
+      <div>
+        <h1>Cred-Butler Vault & Account Pools</h1>
+        <div class="tagline">Zero-Config Free Tier & LLM Account Orchestrator</div>
+      </div>
+    </div>
+    <div class="top-stats">
+      <div class="stat-pill" title="Active Accounts Managed">
+        <span>Active Secrets:</span>
+        <span class="num" id="stat-secrets">0</span>
+      </div>
+      <div class="stat-pill" title="Total Provider Pools">
+        <span>LLM Pools:</span>
+        <span class="num" id="stat-pools">0</span>
+      </div>
+      <div class="stat-pill warn" title="Keys Temporarily Rate Limited (Cooling Off)">
+        <span>Cooling Down:</span>
+        <span class="num" id="stat-cooling">0</span>
+      </div>
+      <div class="stat-pill" title="Total 429 Intercepts Caught & Failed Over">
+        <span>429 Mitigated:</span>
+        <span class="num" id="stat-429">0</span>
+      </div>
+      <button class="btn btn-sm" onclick="resetAllCooldowns()" title="Clear all rate-limit cooldown timers">Reset Cooldowns</button>
+      <button class="btn btn-sm btn-primary" onclick="loadAll()">↻ Refresh</button>
+    </div>
+  </header>
+
+  <!-- Navigation Tabs -->
+  <div class="tabs-bar">
+    <button class="tab-btn active" onclick="switchTab('pools', this)">🚀 Free Tier Account Pools</button>
+    <button class="tab-btn" onclick="switchTab('vault', this)">🔐 Secrets Vault</button>
+    <button class="tab-btn" onclick="switchTab('rules', this)">⚙️ Proxy Rules</button>
+    <button class="tab-btn" onclick="switchTab('simulator', this)">🧪 Test Simulator</button>
+    <button class="tab-btn" onclick="switchTab('activity', this)">📋 Traffic & 429 Logs</button>
+  </div>
+
+  <div class="container">
+
+    <!-- TAB: POOLS -->
+    <div id="tab-pools" class="tab-content active">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+        <div>
+          <h2 style="font-size: 16px; color: var(--heading);">LLM Account Pools & Rate Limit Handlers</h2>
+          <p style="color: var(--text-muted); font-size: 13px;">Manage multiple free/cheap accounts per provider. When an account hits HTTP 429, Cred-Butler puts it in cool-off and automatically routes requests to your next account.</p>
+        </div>
+        <button class="btn btn-primary" onclick="openAddSecretModal()">+ Add New Secret / Account</button>
+      </div>
+
+      <div class="pools-grid" id="pools-grid">
+        <!-- Pool Cards rendered dynamically -->
+      </div>
+    </div>
+
+    <!-- TAB: SECRETS VAULT -->
+    <div id="tab-vault" class="tab-content">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+        <div>
+          <h2 style="font-size: 16px; color: var(--heading);">Credentials Repository</h2>
+          <p style="color: var(--text-muted); font-size: 13px;">Loaded from <code id="vault-dir-label" style="font-family: var(--font-mono); color: var(--primary);">~/.secrets</code></p>
+        </div>
+        <div style="display: flex; gap: 8px;">
+          <input type="text" id="vault-search" class="form-control" placeholder="Search secrets..." onkeyup="filterSecrets()" style="width: 220px;">
+          <button class="btn btn-primary" onclick="openAddSecretModal()">+ New Secret</button>
+        </div>
+      </div>
+
+      <div class="table-card">
+        <table>
+          <thead>
+            <tr>
+              <th>Secret Key</th>
+              <th>Provider</th>
+              <th>Account Label</th>
+              <th>Masked Value</th>
+              <th>Notes / Quota</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="secrets-table-body">
+            <!-- Rendered dynamically -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- TAB: RULES -->
+    <div id="tab-rules" class="tab-content">
+      <div style="margin-bottom: 12px;">
+        <h2 style="font-size: 16px; color: var(--heading);">Active Routing & Injection Rules</h2>
+        <p style="color: var(--text-muted); font-size: 13px;">URLs matching these patterns will automatically have credentials injected without application code needing to manage tokens.</p>
+      </div>
+      <div class="table-card">
+        <table>
+          <thead>
+            <tr>
+              <th>Rule / Provider</th>
+              <th>URL Pattern</th>
+              <th>Injected Header</th>
+              <th>Type</th>
+            </tr>
+          </thead>
+          <tbody id="rules-table-body">
+            <!-- Rendered dynamically -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- TAB: TEST SIMULATOR -->
+    <div id="tab-simulator" class="tab-content">
+      <div style="margin-bottom: 16px;">
+        <h2 style="font-size: 16px; color: var(--heading);">Proxy URL Route Tester</h2>
+        <p style="color: var(--text-muted); font-size: 13px;">Simulate an outgoing request to verify rule matching, key pool selection, and credential injection.</p>
+      </div>
+      <div class="table-card" style="padding: 20px;">
+        <div class="form-group" style="margin-bottom: 16px;">
+          <label>Target URL</label>
+          <div style="display: flex; gap: 8px;">
+            <input type="text" id="test-url-input" class="form-control" value="https://api.groq.com/openai/v1/models" style="flex: 1; font-family: var(--font-mono);">
+            <button class="btn btn-primary" onclick="runSimulateTest()">Simulate Resolution</button>
+          </div>
+        </div>
+        <div id="test-result-box" style="display: none; background: var(--panel-bg); border: 1px solid var(--border); border-radius: 6px; padding: 14px;">
+          <pre id="test-result-output" style="font-family: var(--font-mono); font-size: 12px; color: var(--heading); overflow-x: auto;"></pre>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB: ACTIVITY LOG -->
+    <div id="tab-activity" class="tab-content">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+        <div>
+          <h2 style="font-size: 16px; color: var(--heading);">Live Traffic & Rate Limit Activity</h2>
+          <p style="color: var(--text-muted); font-size: 13px;">In-memory ring buffer of recent proxied requests, HTTP statuses, and failovers.</p>
+        </div>
+        <button class="btn btn-sm" onclick="loadActivity()">↻ Refresh Log</button>
+      </div>
+      <div class="table-card">
+        <table>
+          <thead>
+            <tr>
+              <th>Time</th>
+              <th>Method</th>
+              <th>Target URL</th>
+              <th>Provider</th>
+              <th>Key ID</th>
+              <th>Status</th>
+              <th>Latency</th>
+            </tr>
+          </thead>
+          <tbody id="activity-table-body">
+            <!-- Rendered dynamically -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ADD / EDIT SECRET MODAL -->
+  <div id="secret-modal" class="modal-overlay">
+    <div class="modal">
+      <div class="modal-header">
+        <span id="modal-title">Add Secret / Account</span>
+        <button class="btn btn-sm" onclick="closeSecretModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label>Key Name (Environment Variable identifier)</label>
+          <input type="text" id="form-key" class="form-control" placeholder="e.g. GROQ_API_KEY_2 or DEEPSEEK_API_KEY">
+        </div>
+        <div class="form-group">
+          <label>Secret Token / API Key Value</label>
+          <input type="password" id="form-value" class="form-control" placeholder="gsk_... or sk-...">
+        </div>
+        <div class="form-group">
+          <label>Provider Family</label>
+          <select id="form-provider" class="form-control">
+            <option value="groq">Groq</option>
+            <option value="deepseek">DeepSeek</option>
+            <option value="gemini">Google AI Studio (Gemini)</option>
+            <option value="cerebras">Cerebras</option>
+            <option value="mistral">Mistral / Codestral</option>
+            <option value="openrouter">OpenRouter</option>
+            <option value="github_models">GitHub Models</option>
+            <option value="custom">Other / Custom</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Account Label</label>
+          <input type="text" id="form-account" class="form-control" placeholder="e.g. Personal Account #2 (Free Tier)">
+        </div>
+        <div class="form-group">
+          <label>Notes / Limits</label>
+          <input type="text" id="form-notes" class="form-control" placeholder="e.g. 30 RPM, 14,400 RPD free tier">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn" onclick="closeSecretModal()">Cancel</button>
+        <button class="btn btn-primary" onclick="saveSecretFromModal()">Save Secret</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let allSecrets = [];
+    let allPools = [];
+
+    function switchTab(tabId, el) {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+      el.classList.add('active');
+      document.getElementById('tab-' + tabId).classList.add('active');
+      if (tabId === 'activity') loadActivity();
+      if (tabId === 'rules') loadRules();
+    }
+
+    async function loadAll() {
+      await Promise.all([loadStatus(), loadPools(), loadSecrets()]);
+    }
+
+    async function loadStatus() {
+      try {
+        const res = await fetch('/api/vault/status');
+        const data = await res.json();
+        document.getElementById('stat-secrets').textContent = data.total_secrets || 0;
+        document.getElementById('stat-pools').textContent = data.total_pools || 0;
+        document.getElementById('stat-cooling').textContent = data.cooling_keys || 0;
+        document.getElementById('stat-429').textContent = data.total_429_hits || 0;
+        if (data.secrets_dir) {
+          document.getElementById('vault-dir-label').textContent = data.secrets_dir;
+        }
+      } catch (err) {
+        console.error('Failed to load status:', err);
+      }
+    }
+
+    async function loadPools() {
+      try {
+        const res = await fetch('/api/vault/pools');
+        allPools = await res.json();
+        renderPools();
+      } catch (err) {
+        console.error('Failed to load pools:', err);
+      }
+    }
+
+    function renderPools() {
+      const grid = document.getElementById('pools-grid');
+      grid.innerHTML = '';
+
+      allPools.forEach(pool => {
+        const card = document.createElement('div');
+        card.className = 'pool-card';
+
+        let keysHtml = '';
+        if (pool.keys && pool.keys.length > 0) {
+          keysHtml = pool.keys.map(k => {
+            const isCooling = k.cooling_down && k.cooldown_remaining_sec > 0;
+            const badgeClass = isCooling ? 'badge-cooling' : 'badge-active';
+            const badgeText = isCooling ? `COOLING (${k.cooldown_remaining_sec}s)` : 'ACTIVE';
+            const rowClass = isCooling ? 'key-row cooling' : 'key-row';
+
+            return `
+              <div class="${rowClass}">
+                <div class="key-info">
+                  <div class="key-name">
+                    ${k.account_name || k.secret_ref}
+                    <span class="badge ${badgeClass}">${badgeText}</span>
+                  </div>
+                  <div class="key-sub">
+                    <span>Ref: <strong>${k.secret_ref}</strong></span>
+                    <span>✓ ${k.success_count || 0}</span>
+                    <span style="color: ${k.rate_limit_429_count > 0 ? 'var(--warning)' : 'inherit'};">429s: ${k.rate_limit_429_count || 0}</span>
+                    ${k.priority ? `<span>Pri: ${k.priority}</span>` : ''}
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join('');
+        } else {
+          keysHtml = `<div style="color: var(--text-muted); font-size: 12px; padding: 10px; text-align: center;">No keys in pool yet. Add a secret matching <code>${pool.provider.toUpperCase()}</code>.</div>`;
+        }
+
+        card.innerHTML = `
+          <div class="pool-header">
+            <div>
+              <div class="pool-title">${pool.display_name}</div>
+              <div class="pool-pattern">${pool.pattern}</div>
+            </div>
+            <span class="badge badge-active">${pool.keys ? pool.keys.length : 0} KEYS</span>
+          </div>
+          <div class="pool-meta-bar">
+            <span>Strategy: 
+              <select class="form-control" style="padding: 2px 6px; font-size: 11px; display: inline-block; width: auto;" onchange="updatePoolStrategy('${pool.provider}', this.value)">
+                <option value="round_robin" ${pool.strategy === 'round_robin' ? 'selected' : ''}>Round-Robin</option>
+                <option value="priority" ${pool.strategy === 'priority' ? 'selected' : ''}>Priority Failover</option>
+              </select>
+            </span>
+            <span>Cool-off: <strong>${pool.cooldown_sec}s</strong></span>
+          </div>
+          <div class="pool-body">
+            <div class="key-list">
+              ${keysHtml}
+            </div>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    async function updatePoolStrategy(provider, strategy) {
+      try {
+        await fetch('/api/vault/pools/configure', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ provider, strategy })
+        });
+        await loadPools();
+      } catch (err) {
+        alert('Failed to update pool strategy: ' + err.message);
+      }
+    }
+
+    async function resetAllCooldowns() {
+      try {
+        await fetch('/api/vault/pools/reset-cooldown', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ provider: 'all' })
+        });
+        await loadAll();
+      } catch (err) {
+        alert('Failed to reset cooldowns: ' + err.message);
+      }
+    }
+
+    async function loadSecrets() {
+      try {
+        const res = await fetch('/api/vault/secrets');
+        allSecrets = await res.json();
+        renderSecrets(allSecrets);
+      } catch (err) {
+        console.error('Failed to load secrets:', err);
+      }
+    }
+
+    function renderSecrets(secrets) {
+      const tbody = document.getElementById('secrets-table-body');
+      tbody.innerHTML = '';
+
+      secrets.forEach(sec => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td><strong style="color: var(--heading); font-family: var(--font-mono);">${sec.key}</strong></td>
+          <td><span class="badge badge-active">${sec.provider}</span></td>
+          <td>${sec.account || '-'}</td>
+          <td>
+            <span class="secret-token" id="token-${sec.key}">
+              <span>${sec.masked_value}</span>
+            </span>
+          </td>
+          <td style="color: var(--text-muted); font-size: 12px;">${sec.notes || '-'}</td>
+          <td>
+            <div style="display: flex; gap: 4px;">
+              <button class="btn btn-sm" onclick="revealSecret('${sec.key}')" title="Reveal Secret">👁</button>
+              <button class="btn btn-sm" onclick="copySecret('${sec.key}')" title="Copy to Clipboard">📋</button>
+              <button class="btn btn-sm btn-danger" onclick="deleteSecret('${sec.key}')" title="Delete">✕</button>
+            </div>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function filterSecrets() {
+      const q = document.getElementById('vault-search').value.toLowerCase();
+      const filtered = allSecrets.filter(s => 
+        s.key.toLowerCase().includes(q) || 
+        (s.account && s.account.toLowerCase().includes(q)) ||
+        (s.notes && s.notes.toLowerCase().includes(q)) ||
+        (s.provider && s.provider.toLowerCase().includes(q))
+      );
+      renderSecrets(filtered);
+    }
+
+    async function revealSecret(key) {
+      const el = document.getElementById('token-' + key);
+      try {
+        const res = await fetch('/api/vault/secrets/reveal?key=' + encodeURIComponent(key));
+        const data = await res.json();
+        if (data.value) {
+          el.innerHTML = `<span>${data.value}</span>`;
+        }
+      } catch (err) {
+        alert('Error revealing: ' + err.message);
+      }
+    }
+
+    async function copySecret(key) {
+      try {
+        const res = await fetch('/api/vault/secrets/reveal?key=' + encodeURIComponent(key));
+        const data = await res.json();
+        if (data.value) {
+          navigator.clipboard.writeText(data.value);
+          alert(`Secret ${key} copied to clipboard!`);
+        }
+      } catch (err) {
+        alert('Error copying: ' + err.message);
+      }
+    }
+
+    async function deleteSecret(key) {
+      if (!confirm(`Are you sure you want to delete secret '${key}'?`)) return;
+      try {
+        await fetch('/api/vault/secrets?key=' + encodeURIComponent(key), { method: 'DELETE' });
+        await loadAll();
+      } catch (err) {
+        alert('Error deleting: ' + err.message);
+      }
+    }
+
+    function openAddSecretModal() {
+      document.getElementById('form-key').value = '';
+      document.getElementById('form-value').value = '';
+      document.getElementById('form-account').value = '';
+      document.getElementById('form-notes').value = '';
+      document.getElementById('secret-modal').classList.add('active');
+    }
+
+    function closeSecretModal() {
+      document.getElementById('secret-modal').classList.remove('active');
+    }
+
+    async function saveSecretFromModal() {
+      const key = document.getElementById('form-key').value.trim();
+      const value = document.getElementById('form-value').value.trim();
+      const provider = document.getElementById('form-provider').value;
+      const account = document.getElementById('form-account').value.trim();
+      const notes = document.getElementById('form-notes').value.trim();
+
+      if (!key || !value) {
+        alert('Key and Value are required');
+        return;
+      }
+
+      try {
+        const res = await fetch('/api/vault/secrets', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ key, value, provider, account, notes })
+        });
+        if (!res.ok) {
+          const err = await res.json();
+          throw new Error(err.error || 'Failed to save');
+        }
+        closeSecretModal();
+        await loadAll();
+      } catch (err) {
+        alert('Failed to save secret: ' + err.message);
+      }
+    }
+
+    async function loadRules() {
+      try {
+        const res = await fetch('/api/vault/rules');
+        const rules = await res.json();
+        const tbody = document.getElementById('rules-table-body');
+        tbody.innerHTML = rules.map(r => `
+          <tr>
+            <td><strong>${r.name}</strong></td>
+            <td><code style="font-family: var(--font-mono); color: var(--primary);">${r.pattern}</code></td>
+            <td><code style="font-family: var(--font-mono);">${r.header}</code></td>
+            <td><span class="badge ${r.type === 'pool' ? 'badge-active' : 'badge-cooling'}">${r.type}</span></td>
+          </tr>
+        `).join('');
+      } catch (err) {
+        console.error('Failed to load rules:', err);
+      }
+    }
+
+    async function loadActivity() {
+      try {
+        const res = await fetch('/api/vault/activity');
+        const logs = await res.json();
+        const tbody = document.getElementById('activity-table-body');
+        if (!logs || logs.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; color: var(--text-muted);">No activity recorded yet. Proxied requests will appear here.</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = logs.map(l => {
+          const dt = new Date(l.timestamp).toLocaleTimeString();
+          let statusClass = 'status-2xx';
+          if (l.status_code === 429) statusClass = 'status-429';
+          else if (l.status_code >= 400) statusClass = 'status-5xx';
+
+          return `
+            <tr>
+              <td style="color: var(--text-muted); font-size: 11px;">${dt}</td>
+              <td><strong>${l.method}</strong></td>
+              <td style="font-family: var(--font-mono); font-size: 12px; color: var(--heading);">${l.target_url}</td>
+              <td><span class="badge badge-active">${l.provider || 'custom'}</span></td>
+              <td style="font-family: var(--font-mono); font-size: 11px;">${l.key_id || '-'}</td>
+              <td><span class="status-badge-http ${statusClass}">${l.status_code}</span></td>
+              <td style="font-size: 11px;">${l.duration_ms}ms</td>
+            </tr>
+          `;
+        }).join('');
+      } catch (err) {
+        console.error('Failed to load activity:', err);
+      }
+    }
+
+    async function runSimulateTest() {
+      const url = document.getElementById('test-url-input').value.trim();
+      const outBox = document.getElementById('test-result-box');
+      const outPre = document.getElementById('test-result-output');
+      outBox.style.display = 'block';
+      outPre.textContent = 'Resolving route and key...';
+
+      try {
+        const res = await fetch('/api/vault/test', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url })
+        });
+        const data = await res.json();
+        outPre.textContent = JSON.stringify(data, null, 2);
+      } catch (err) {
+        outPre.textContent = 'Error: ' + err.message;
+      }
+    }
+
+    // Polling timer for live cooldown countdowns and status
+    setInterval(() => {
+      // Tick cooldowns
+      let coolingCount = 0;
+      allPools.forEach(p => {
+        if (p.keys) {
+          p.keys.forEach(k => {
+            if (k.cooling_down && k.cooldown_remaining_sec > 0) {
+              k.cooldown_remaining_sec--;
+              if (k.cooldown_remaining_sec <= 0) {
+                k.cooling_down = false;
+              } else {
+                coolingCount++;
+              }
+            }
+          });
+        }
+      });
+      document.getElementById('stat-cooling').textContent = coolingCount;
+      if (document.getElementById('tab-pools').classList.contains('active')) {
+        renderPools();
+      }
+    }, 1000);
+
+    // Initial load
+    loadAll();
+  </script>
+</body>
+</html>

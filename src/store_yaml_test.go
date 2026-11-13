@@ -4,6 +4,8 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"gopkg.in/yaml.v3"
 )
 
 func createTempYAML(t *testing.T, data map[string]string) string {
@@ -12,12 +14,12 @@ func createTempYAML(t *testing.T, data map[string]string) string {
 	tmpfile := filepath.Join(os.TempDir(), "cred-butler-test-"+t.Name()+".yaml")
 
 	// Build YAML content
-	content := ""
-	for key, value := range data {
-		content += key + ": " + value + "\n"
+	dataBytes, err := yaml.Marshal(data)
+	if err != nil {
+		t.Fatalf("Failed to marshal YAML: %v", err)
 	}
 
-	if err := os.WriteFile(tmpfile, []byte(content), 0600); err != nil {
+	if err := os.WriteFile(tmpfile, dataBytes, 0600); err != nil {
 		t.Fatalf("Failed to create temp YAML: %v", err)
 	}
 
