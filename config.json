@@ -57,6 +57,15 @@
         "value_command": ". /opt/cred-butler/load-secrets.sh && echo -n 'Basic '; echo -n \"$JENKINS_JIRA_USERNAME:$JENKINS_JIRA_PASSWORD\" | base64 | tr -d '\\n'",
         "cache_ttl": 0
       }
+    },
+    {
+      "name": "Jenkins Security Jira",
+      "pattern": "issues.jenkins.io",
+      "inject": {
+        "header": "Authorization",
+        "value_command": ". /opt/cred-butler/load-secrets.sh && echo -n 'Basic '; echo -n \"$JENKINS_JIRA_USERNAME:$JENKINS_JIRA_PASSWORD\" | base64 | tr -d '\\n'",
+        "cache_ttl": 0
+      }
     }
   ]
 }
