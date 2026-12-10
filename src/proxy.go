@@ -501,7 +501,10 @@ func main() {
 			transport = &http.Transport{Proxy: http.ProxyURL(proxyURL)}
 			log.Printf("[%s] Routing via %s", matchedRule.Name, matchedRule.ConnectVia)
 		}
-		client := &http.Client{Timeout: timeout, Transport: transport}
+		client := &http.Client{Timeout: timeout}
+		if transport != nil {
+			client.Transport = transport
+		}
 		resp, err := client.Do(req)
 		if err != nil {
 			log.Printf("[%s] Request failed: %v", matchedRule.Name, err)
